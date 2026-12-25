@@ -33,10 +33,15 @@ section{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--l
 #msg{font-size:14px;margin:0}#msg:empty{display:none}#msg button{margin-left:8px;min-height:36px}
 #help{font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px}#help p{margin:0 0 8px}#help p:last-child{margin:0}
 #bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;display:flex;flex-direction:column;gap:8px;margin:-8px 0}
-#rec{color:var(--red);display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px}
+#rec{color:var(--red);display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
 #rec i{width:16px;height:16px;border-radius:50%;background:currentColor}#rec span{color:var(--fg);font-variant-numeric:tabular-nums}
 #rec[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}#rec[aria-pressed=true] i{border-radius:2px}#rec[aria-pressed=true] span{color:#fff}
-#power,#hold{min-height:52px}
+.top{gap:8px}.top h1{flex:1}.top #power{min-width:112px;border-radius:6px}
+#hold{min-height:64px}#loop{--p:0%;flex:2.4;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;line-height:1.25;border-width:2px;background:linear-gradient(90deg,var(--fill,transparent) var(--p),transparent 0) var(--panel)}
+#loop small{font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}#loop[data-st=empty]{border-color:var(--red)}#loop[data-st=rec],#loop[data-st=closing]{border-color:var(--red);--fill:#8f2f33}#loop[data-st=play]{border-color:var(--play);--fill:#24625c}#loop[data-st=dub]{border-color:var(--hot);--fill:#6b5a1c}#loop[data-st=stop]{border-color:var(--play)}
+#lrow button{padding:0 4px}#rec{width:100%}#rec+#last{margin-top:8px}#rec[aria-pressed=true]+#last{display:none}
+#last{display:grid;grid-template-columns:84px minmax(0,1fr) 84px;gap:10px;align-items:center;background:var(--panel);border-radius:6px;padding:8px}#last button{background:var(--bg)}
+#lplay{color:var(--play)}#lname{font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-variant-numeric:tabular-nums}#lseek{width:100%;height:28px;margin:0;display:block;accent-color:var(--play)}
 #view{width:100%;height:110px;display:block;background:var(--well);border-radius:6px}
 .meter{display:grid;grid-template-columns:28px 1fr 34px;gap:8px;align-items:center;font-size:13px;color:var(--dim)}
 .meter div{height:8px;background:var(--well);border-radius:4px;overflow:hidden}.meter b{display:block;height:100%;width:100%;background:var(--play);transform-origin:left;transform:scaleX(0)}
@@ -60,31 +65,38 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)
 </head>
 <body>
 <main>
-<div class="top"><h1>Körn</h1><button id="helpb" aria-pressed="false" aria-label="Help">?</button></div>
+<div class="top"><h1>Körn</h1><button id="power" aria-pressed="false">Start input</button><button id="helpb" aria-pressed="false" aria-label="Help">?</button></div>
 <div id="help" hidden>
-<p>Tap Start input and allow the microphone. Play or sing: the grains chop up the last few seconds of what came in. Record saves the result as a take below.</p>
-<p>Put headphones on before you turn on Monitor. Through a speaker, the mic hears the output and it howls. Recording works with Monitor off too.</p>
-<p>In the picture, the teal area is how far back Time reaches. Hold freezes it, so the grains keep playing the same sound.</p>
-<p>Double tap a knob to reset it. Keys: Space records, H holds, T taps the tempo, C toggles the click, M toggles Monitor.</p>
+<p>The big button works like a loop pedal. Tap to record, tap again to close the loop and play it, then tap to start and stop overdubs. A loop can be up to 2 minutes; at the limit it closes by itself and plays.</p>
+<p>The grains are recorded into the loop along with your playing. Turn Dry level down to loop only the grains.</p>
+<p>Undo takes off the last overdub, and tapping it again puts it back. Save turns one pass of the loop into a take. Record everything captures the loop and your live playing together.</p>
+<p>Wear headphones. Through a speaker, the mic hears the loop and every overdub records it again.</p>
+<p>Double tap a knob to reset it. Keys: Space is the loop button, S stops, U undoes, R records everything, H holds, T taps the tempo, C toggles the click, M toggles Monitor, P plays the take.</p>
 </div>
 <div id="bar">
-<div class="row"><button id="power" aria-pressed="false">Start input</button><button id="rec" aria-pressed="false" aria-label="Record"><i></i><span id="clock">Record</span></button><button id="hold" aria-pressed="false">Hold</button></div>
+<div class="row"><button id="loop" data-st="empty"><span id="loopt">Record loop</span><small id="loops">up to 2:00</small></button><button id="hold" aria-pressed="false">Hold</button></div>
+<div class="row" id="lrow"><button id="lstop">Stop</button><button id="lundo">Undo</button><button id="lclear">Clear</button><button id="lsave" aria-label="Save loop">Save</button></div>
 </div>
 <p id="msg" role="status"></p>
 <div class="col">
 <canvas id="view" role="img" aria-label="The last 8 seconds of input, with the part Time reaches highlighted"></canvas>
 <div><div class="meter" id="mi"><span>In</span><div><b></b></div><em></em></div><div class="meter" id="mo"><span>Out</span><div><b></b></div><em></em></div></div>
+<div><button id="rec" aria-pressed="false" aria-label="Record everything"><i></i><span id="clock">Record everything</span></button><div id="last" hidden><button id="lplay">Play</button><div><div id="lname"></div><input type="range" id="lseek" min="0" max="1000" value="0" aria-label="Position in the take"></div><button id="lall">All takes</button></div></div>
 <section><h2>Tempo</h2><div class="tempo"><div id="k_tempo"></div><div class="set"><button id="tap">Tap tempo</button><button id="click" aria-pressed="false">Click</button><button id="bm" aria-label="One BPM slower">−1</button><button id="bp" aria-label="One BPM faster">+1</button></div></div><p class="note">Mosaic and Blocks play in time with this. The click stays out of the recording, unless your mic hears it from a speaker.</p></section>
 <section><h2>Grains</h2><div id="modes"></div><p class="note" id="info"></p><div class="knobs" id="k_grain"></div></section>
 </div>
 <div class="col">
+<section><h2>Loop</h2>
+<label>Loop length<select id="snap"><option value="free">Free: exactly where you tap</option><option value="beat">Snap to the nearest beat</option><option value="bar">Snap to the nearest bar (4 beats)</option></select></label>
+<div class="tempo"><div class="knobs" id="k_loop" style="grid-template-columns:1fr 1fr;grid-column:1/-1"></div></div>
+<button id="meas">Measure timing</button><p class="note" id="measnote">Overdubs landing late? Turn Timing fix up. To set it automatically, unplug headphones, turn the volume up and tap Measure timing: it plays six clicks and times how long the mic takes to hear them.</p></section>
 <section><h2>Input and output</h2>
 <label>Input<select id="dev"><option value="">Default input</option></select></label>
-<div class="row"><label>Channels<select id="chan"><option value="stereo">Stereo or mono mic</option><option value="left">Left / input 1 only</option><option value="right">Right / input 2 only</option></select></label><label>Audio buffer<select id="lat"><option value="0">Low latency</option><option value="1">Stable</option></select></label></div>
+<div class="row"><label>Channels<select id="chan"><option value="stereo">Stereo / mono</option><option value="left">Left / input 1 only</option><option value="right">Right / input 2 only</option></select></label><label>Audio buffer<select id="lat"><option value="0">Low latency</option><option value="1">Stable</option></select></label></div>
 <div class="tempo"><div class="knobs" id="k_io" style="grid-template-columns:1fr 1fr;grid-column:1/-1"></div></div>
-<button id="mon" aria-pressed="false">Monitor: off</button><p class="note" id="monnote">Use headphones before turning this on. Recording works either way.</p></section>
-<section><h2>Takes</h2><div id="takes" style="display:flex;flex-direction:column;gap:10px"></div></section>
-<p class="note">Version 1.0</p>
+<button id="mon" aria-pressed="false">Monitor: off</button><p class="note" id="monnote">Plays your live sound through the effect. The loop is always heard. Use headphones, or the mic picks up the speaker.</p></section>
+<section id="takesec" style="scroll-margin-top:140px"><h2>Takes</h2><div id="takes" style="display:flex;flex-direction:column;gap:10px"></div></section>
+<p class="note">Version 1.2</p>
 </div>
 </main>
 <script>
@@ -193,6 +205,115 @@ class Rec24 extends AudioWorkletProcessor{
  }
 }
 registerProcessor('rec-24',Rec24);`;
+// ---- the looper: up to 120 s, stereo. Input 0 is the dry signal, input 1 the grains, input 2 the raw mic (only for measuring delay).
+// The dry signal reaches us late by the phone's round trip (c), so it is written c frames behind the play position; the grains are made here, on time.
+const LOOP_SRC=`
+class Looper extends AudioWorkletProcessor{
+ constructor(){super();const sr=sampleRate;this.M=120*sr;this.X=Math.round(sr*.01);this.min=Math.round(sr*.6);const cap=this.M+this.X+256;
+  this.A=[new Float32Array(cap),new Float32Array(cap)];this.U=[new Float32Array(cap),new Float32Array(cap)];
+  this.st='empty';this.L=0;this.n=0;this.c=0;this.want=0;this.unit=0;this.reset();this.pg=0;this.cleared=null;this.xp=null;this.mea=null;this.rep=0;this.needT=false;
+  this.port.onmessage=e=>this.cmd(e.data)}
+ reset(){this.p=0;this.gw=0;this.gd=0;this.left=0;this.wm=this.dm=1e12;this.closeAt=0;this.has=0;this.p0=0;this.cov=0;this.sw=-1}
+ tell(){this.port.postMessage({st:this.closeAt?'closing':this.st,L:this.L,has:this.has,p:this.L?this.p:this.n})}
+ busy(){return this.st=='rec'||this.st=='dub'||this.gw>0||this.gd>0||this.left>0||this.dm<this.L+this.X||this.wm<this.L+this.X||this.sw>=0}
+ touch(){if(this.xp){this.xp=null;this.port.postMessage({xabort:1})}}
+ cmd(d){
+  if(d.c!==undefined)this.want=Math.max(0,Math.min(Math.round(d.c),Math.round(sampleRate*.5)));
+  if(d.unit!==undefined)this.unit=d.unit;
+  if(d.do=='loop'){
+   if(this.closeAt)return;
+   if(this.st=='empty'){this.touch();this.reset();this.cleared=null;this.L=0;this.n=0;this.c=this.want;this.st='rec';this.needT=true}
+   else if(this.st=='rec')return this.end('play');
+   else if(this.st=='play')this.dub();
+   else if(this.st=='dub')this.undub();
+   else this.play();
+  }else if(d.do=='stop'){
+   if(this.st=='rec'){if(!this.closeAt)this.end('stop');else this.after='stop';return}
+   if(this.st=='dub')this.undub();if(this.st=='play')this.st='stop';
+  }else if(d.do=='undo'&&this.has&&this.L){
+   this.touch();this.gw=this.gd=0;this.left=0;if(this.st=='dub')this.st='play';this.swapAll();this.sw=0;this.has=3-this.has;this.pg=0;
+  }else if(d.do=='clear'){
+   this.touch();if(this.L&&this.st!='rec'){this.gw=this.gd=0;this.left=0;this.swapAll();this.cleared={L:this.L,has:this.has}}else this.cleared=null;
+   this.closeAt=0;this.st='empty';this.L=0;this.n=0;this.wm=this.dm=1e12;
+  }else if(d.do=='unclear'&&this.cleared&&this.st=='empty'){this.L=this.cleared.L;this.has=this.cleared.has;this.cleared=null;this.p=0;this.pg=0;this.st='stop'}
+  else if(d.load){const l=d.load;this.reset();this.L=Math.min(l[0].length,this.M);for(let c=0;c<2;c++)this.A[c].set(l[c].subarray(0,this.L));this.pg=0;this.st='stop'}
+  else if(d.grab){this.xp={at:0};return}
+  else if(d.measure){const sr=sampleRate;this.mea={t:-Math.round(sr*.3),k:0,b:new Float32Array(Math.round(sr*.55)),noise:0,r:[]};return}
+  else return;
+  this.tell();
+ }
+ play(){this.gw=this.gd=0;this.left=0;this.p=0;this.pg=0;this.st='play';this.needT=true}
+ end(after){
+  this.after=after;const n=this.n,u=this.unit;let L;
+  if(u>0){const k=Math.min(Math.floor(this.M/u),Math.max(Math.ceil(this.min/u),Math.round(n/u)));L=Math.round(k*u)}else L=Math.min(this.M,Math.max(this.min,n));
+  this.cL=L;this.closeAt=Math.max(L,1);if(n>=L)this.close();else this.tell();
+ }
+ close(){
+  const N=this.n,L=this.cL,X=this.X;this.closeAt=0;this.L=L;
+  // the 10 ms played past the end fade out over the start, so the seam does not click
+  for(let c=0;c<2;c++){const A=this.A[c];for(let i=0;i<Math.min(N-L,X);i++)A[i]+=A[L+i]*(1-i/X)}
+  this.wm=N;this.dm=N-this.c;this.p=(N-L)%L;this.pg=0;this.st=this.after;this.tell();
+ }
+ dub(){
+  this.touch();this.swapAll();this.c=this.dm<this.L+this.X?this.c:this.want;const L=this.L;
+  this.p0=(this.p-this.c+L)%L;for(let c=0;c<2;c++){const A=this.A[c],U=this.U[c];for(let i=0;i<this.c;i++){const j=(this.p0+i)%L;U[j]=A[j]}}
+  this.cov=this.c;this.left=0;this.has=1;this.st='dub';
+ }
+ // late dry sound still on its way in is let through before the overdub really ends
+ undub(){this.st='play';this.left=this.c+1}
+ swapSome(k){const L=this.L,e=Math.min(this.cov,this.sw+k);for(let o=this.sw;o<e;o++){const j=(this.p0+o)%L;for(let c=0;c<2;c++){const A=this.A[c],U=this.U[c],t=A[j];A[j]=U[j];U[j]=t}}this.sw=e>=this.cov?-1:e}
+ swapAll(){while(this.sw>=0)this.swapSome(1e9)}
+ process(inputs,outputs){
+  const d=inputs[0],w=inputs[1],O=outputs[0],o0=O[0],o1=O[1],N=o0.length,X=this.X,A0=this.A[0],A1=this.A[1],U0=this.U[0],U1=this.U[1],k=1/X;
+  if(this.needT){this.needT=false;this.port.postMessage({t0:currentFrame/sampleRate})}
+  const d0=d&&d[0],d1=d&&(d[1]||d[0]),w0=w&&w[0],w1=w&&(w[1]||w[0]);
+  for(let i=0;i<N;i++){
+   const a0=d0?d0[i]:0,a1=d1?d1[i]:0,b0=w0?w0[i]:0,b1=w1?w1[i]:0;let y0=0,y1=0;
+   if(this.st=='rec'){
+    const n=this.n,f=n<X?n*k:1,m=n-this.c;A0[n]=b0*f;A1[n]=b1*f;
+    if(m>=0){const g=m<X?m*k:1;A0[m]+=a0*g;A1[m]+=a1*g}
+    this.n=n+1;
+    if(this.closeAt){if(this.n>=this.closeAt)this.close()}
+    else{const lim=this.unit>0?Math.round(Math.floor(this.M/this.unit)*this.unit):this.M;if(this.n>=lim){this.after='play';this.cL=lim;this.close()}}
+   }else if(this.L){
+    const L=this.L,p=this.p,dub=this.st=='dub';let r0,r1;
+    if(this.sw>=0){const o=(p-this.p0+L)%L;if(o<this.cov&&o>=this.sw){r0=U0[p];r1=U1[p]}}
+    if(r0===undefined){r0=A0[p];r1=A1[p]}
+    const on=this.st=='play'||dub;this.pg=on?Math.min(1,this.pg+k*2):Math.max(0,this.pg-k*2);
+    y0=r0*this.pg;y1=r1*this.pg;
+    // overdub gates: the grains stop with the button, the dry sound c frames later
+    if(this.left>0)this.left--;
+    this.gw=dub?Math.min(1,this.gw+k):Math.max(0,this.gw-k);this.gd=dub||this.left>0?Math.min(1,this.gd+k):Math.max(0,this.gd-k);
+    const wr=this.gw>0||this.gd>0;
+    if((wr||dub)&&this.cov<L){U0[p]=A0[p];U1[p]=A1[p];this.cov++}
+    // the end of the first pass, still arriving after the button was pressed
+    let tw=0,td=0;
+    if(this.wm<L+X){tw=1-(this.wm-L)*k;const v0=b0*tw,v1=b1*tw,j=this.wm-L;A0[j]+=v0;A1[j]+=v1;U0[j]+=v0;U1[j]+=v1;this.wm++}
+    if(this.dm<L+X){let j=this.dm;td=1;if(j>=L){td=1-(j-L)*k;j-=L}const v0=a0*td,v1=a1*td;A0[j]+=v0;A1[j]+=v1;U0[j]+=v0;U1[j]+=v1;this.dm++}
+    if(wr){const g=this.gw*(1-tw),h=this.gd*(1-td),q=p-this.c<0?p-this.c+L:p-this.c;A0[p]+=b0*g;A1[p]+=b1*g;A0[q]+=a0*h;A1[q]+=a1*h}
+    this.p=p+1<L?p+1:0;
+   }
+   o0[i]=y0;o1[i]=y1;
+  }
+  if(this.sw>=0)this.swapSome(4096);
+  if(this.mea)this.measure(inputs[2]&&inputs[2][0],o0,o1);
+  if(this.xp&&!this.busy()){if(!this.L){this.touch()}else{const a=this.xp.at,e=Math.min(this.L,a+8192),l=A0.slice(a,e),r=A1.slice(a,e);this.port.postMessage({x:[l,r],at:a,L:this.L,end:e>=this.L},[l.buffer,r.buffer]);this.xp=e>=this.L?null:{at:e}}}
+  if((this.rep+=N)>=2048){this.rep=0;if(this.st!='empty'&&this.st!='stop')this.port.postMessage({p:this.L?this.p:this.n})}
+  return true;
+ }
+ // six clicks out of the speaker, timed until the mic hears each
+ measure(x,o0,o1){
+  const m=this.mea,sr=sampleRate,n=o0.length;
+  for(let i=0;i<n;i++){const t=m.t++;const v=x?Math.abs(x[i]):0;
+   if(t<0){if(t>-sr*.1&&v>m.noise)m.noise=v;continue}
+   if(t<sr*.004){const s=.8*Math.sin(2*Math.PI*1500*(t+1)/sr);o0[i]+=s;o1[i]+=s}
+   m.b[t]=v;
+   if(t+1>=m.b.length){let pk=0;for(const q of m.b)if(q>pk)pk=q;if(pk>.01&&pk>m.noise*4){let j=0;while(m.b[j]<pk*.5)j++;m.r.push(j/sr*1000)}
+    m.noise=0;m.t=-Math.round(sr*.15);if(++m.k>=6){m.r.sort((a,b)=>a-b);const md=m.r[m.r.length>>1],ok=m.r.filter(q=>Math.abs(q-md)<6).length>=4;this.port.postMessage({ms:ok?md:-1});this.mea=null;return}}
+  }
+ }
+}
+registerProcessor('looper',Looper);`;
 const MODES=[['mosaic','Mosaic','Rhythmic pieces of the last few seconds, often an octave up or down, playing along on the beat.'],
  ['haze','Haze','A thick, smeared cloud of short soft grains.'],
  ['tunnel','Tunnel','Long overlapping grains from one spot: a drone built from what came in.'],
@@ -200,23 +321,24 @@ const MODES=[['mosaic','Mosaic','Rhythmic pieces of the last few seconds, often 
  ['glide','Glide','Grains that slide up or down in pitch. Pitch sets how far.'],
  ['reverse','Reverse','Long backwards grains.']];
 // ---- settings, kept on this device
-const DEF={bpm:120,mode:'mosaic',act:50,time:40,pitch:30,shape:40,filt:0,space:30,lvl:70,gain:0,dry:100,chan:'stereo',lat:0,dev:''};
+const DEF={bpm:120,mode:'mosaic',act:50,time:40,pitch:30,shape:40,filt:0,space:30,lvl:70,gain:0,dry:100,chan:'stereo',lat:0,dev:'',snap:'free',loop:100,comp:60};
 const secsOf=t=>.05*Math.pow(80,t/100);
 const KN=[
  ['k_tempo','bpm','Tempo',40,240,v=>v+' BPM'],
  ['k_grain','act','Activity',0,100],['k_grain','time','Time',0,100,v=>{const x=secsOf(v);return x<1?Math.round(x*1000)+' ms':x.toFixed(1)+' s'}],['k_grain','pitch','Pitch',0,100],['k_grain','shape','Shape',0,100],
  ['k_grain','filt','Filter',-50,50,v=>v<0?'LP '+-v:v>0?'HP '+v:'Off'],['k_grain','space','Space',0,100],['k_grain','lvl','Level',0,100],
+ ['k_loop','loop','Loop level',0,100],['k_loop','comp','Timing fix',0,500,v=>v+' ms'],
  ['k_io','gain','Input gain',-24,24,v=>(v>0?'+':'')+v+' dB'],['k_io','dry','Dry level',0,100]];
 const S={...DEF};
 try{const o=JSON.parse(localStorage.getItem('korn-settings')||'{}');
  for(const [,k,,lo,hi] of KN)if(Number.isFinite(o[k]))S[k]=Math.min(hi,Math.max(lo,Math.round(o[k])));
- if(MODES.some(m=>m[0]==o.mode))S.mode=o.mode;if(['stereo','left','right'].includes(o.chan))S.chan=o.chan;S.lat=o.lat==1?1:0;if(typeof o.dev=='string')S.dev=o.dev}catch{}
+ if(MODES.some(m=>m[0]==o.mode))S.mode=o.mode;if(['stereo','left','right'].includes(o.chan))S.chan=o.chan;S.lat=o.lat==1?1:0;if(['free','beat','bar'].includes(o.snap))S.snap=o.snap;S.compSet=!!o.compSet;if(typeof o.dev=='string')S.dev=o.dev}catch{}
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('korn-settings',JSON.stringify(S))}catch{}},200)};
 let hold=false,mon=false,click=false;
 function say(t,label,fn){$('msg').textContent=t;if(fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{$('msg').textContent='';fn()};$('msg').append(b)}}
 
 // ---- the audio graph, built when the input starts and closed when it stops
-let E=null,starting=false;
+let E=null,starting=false,closing=false;
 const softClip=Float32Array.from({length:8193},(_,i)=>{const x=(i/4096-1)*4,a=Math.abs(x);return Math.sign(x)*(a<.8?a:.8+.19*Math.tanh((a-.8)/.19))});
 async function start(){
  if(E||starting)return !!E;starting=true;$('power').disabled=true;let st=null,ac=null;
@@ -229,21 +351,25 @@ async function start(){
   const want=dev=>({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2},...(dev?{deviceId:{exact:dev}}:{})}});
   try{st=await navigator.mediaDevices.getUserMedia(want(S.dev))}
   catch(e){if(!S.dev||e.name=='NotAllowedError')throw e;S.dev='';st=await navigator.mediaDevices.getUserMedia(want(''));say('Your saved input is not connected, so this is the default one.')}
-  const url=URL.createObjectURL(new Blob([GR_SRC,REC_SRC],{type:'text/javascript'}));
+  const url=URL.createObjectURL(new Blob([GR_SRC,REC_SRC,LOOP_SRC],{type:'text/javascript'}));
   try{await ac.audioWorklet.addModule(url)}finally{URL.revokeObjectURL(url)}
   await ac.resume();
   const gn=v=>{const g=ac.createGain();g.gain.value=v;return g},an=()=>{const a=ac.createAnalyser();a.fftSize=2048;return a};
-  const src=ac.createMediaStreamSource(st),inG=gn(1),split=ac.createChannelSplitter(2),join=ac.createChannelMerger(2),dry=gn(0),wet=gn(0),sum=gn(.25),clip=ac.createWaveShaper(),monG=gn(0),inA=an(),outA=an();
+  const src=ac.createMediaStreamSource(st),inG=gn(1),split=ac.createChannelSplitter(2),join=ac.createChannelMerger(2),dry=gn(0),wet=gn(0),shape=()=>{const x=ac.createWaveShaper();x.curve=softClip;return x},all=gn(.25),spk=gn(.25),monG=gn(0),loopG=gn(0),inA=an(),outA=an();
   // a mono mic fills both channels
   inG.channelCount=2;inG.channelCountMode='explicit';
   const grain=new AudioWorkletNode(ac,'grain-fx',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit',processorOptions:{cfg:cfg()}});
   const recN=new AudioWorkletNode(ac,'rec-24',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:'explicit'});
-  clip.curve=softClip;
-  src.connect(inG).connect(split);join.connect(dry).connect(sum);join.connect(grain).connect(wet).connect(sum);join.connect(inA);
-  // straight through up to -2 dB, rounded off above that so loud moments never clip hard; Monitor and Record take the same signal
-  sum.connect(clip);clip.connect(monG).connect(ac.destination);clip.connect(outA);clip.connect(recN).connect(ac.destination);
+  const loopN=new AudioWorkletNode(ac,'looper',{numberOfInputs:3,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'});
+  src.connect(inG).connect(split);join.connect(dry);join.connect(grain).connect(wet);join.connect(inA);
+  dry.connect(loopN,0,0);wet.connect(loopN,0,1);join.connect(loopN,0,2);loopN.connect(loopG);
+  // all: live sound plus loop, for the meter and Record everything. spk: what you hear, where Monitor gates only the live part.
+  // both run straight up to -2 dB and round off above that, so stacked overdubs never clip hard
+  for(const x of [dry,wet]){x.connect(all);x.connect(monG)}loopG.connect(all);loopG.connect(spk);monG.connect(spk);
+  const mixed=all.connect(shape());mixed.connect(outA);mixed.connect(recN).connect(ac.destination);spk.connect(shape()).connect(ac.destination);
+  loopN.port.onmessage=e=>{if(E&&E.loopN===loopN)fromLoop(e.data)};
   recN.port.onmessage=e=>{if(e.data.pcm)gotPcm(e.data.pcm);if(e.data.done)finishTake()};
-  E={ac,st,inG,split,join,dry,wet,monG,inA,outA,grain,recN,key:''};route();
+  E={ac,st,inG,split,join,dry,wet,monG,loopG,loopN,inA,outA,grain,recN,key:'',lkey:''};route();autoComp();setTimeout(()=>{if(E&&E.ac===ac)autoComp()},1500);await loadLoop();
   st.getAudioTracks()[0].onended=()=>{if(E&&E.st===st)shutdown('The input was disconnected.')};
   ac.onstatechange=()=>{if(E&&E.ac===ac&&ac.state!='running'&&ac.state!='closed'){ac.resume().catch(()=>{});say('Audio was interrupted. Tap Start input again if it does not come back.')}};
   hist.fill(0);histT=0;lastFrame=0;next=ac.currentTime+.05;stepN=0;clearInterval(timer);timer=setInterval(tick,25);
@@ -255,7 +381,7 @@ async function start(){
  starting=false;$('power').disabled=false;show();return !!E;
 }
 async function shutdown(text){
- if(!E)return;await stopRec();const x=E;if(!x)return;E=null;clearInterval(timer);
+ if(!E||closing)return;closing=true;await stopRec();await stashLoop();closing=false;const x=E;if(!x)return;E=null;clearInterval(timer);
  x.st.getTracks().forEach(t=>{t.onended=null;t.stop()});x.ac.onstatechange=null;await x.ac.close().catch(()=>{});
  mon=false;hold=false;wake?.release().catch(()=>{});wake=null;if(text)say(text);show();
 }
@@ -268,7 +394,8 @@ const cfg=()=>({mode:S.mode,act:S.act/100,time:S.time/100,pitch:S.pitch/100,shap
 function apply(now){
  if(!E)return;const set=(p,v)=>now?p.value=v:p.setTargetAtTime(v,E.ac.currentTime,.015);
  const c=cfg(),k=JSON.stringify(c);if(k!=E.key){E.key=k;E.grain.port.postMessage({cfg:c})}
- set(E.inG.gain,10**(S.gain/20));set(E.dry.gain,(S.dry/100)**2);set(E.wet.gain,(S.lvl/100)**2*1.4);set(E.monG.gain,mon?1:0);
+ set(E.inG.gain,10**(S.gain/20));set(E.dry.gain,(S.dry/100)**2);set(E.wet.gain,(S.lvl/100)**2*1.4);set(E.monG.gain,mon&&!measuring?1:0);set(E.loopG.gain,measuring?1:(S.loop/100)**2);
+ const l={c:S.comp/1000*E.ac.sampleRate,unit:S.snap=='free'?0:60/S.bpm*(S.snap=='bar'?4:1)*E.ac.sampleRate},lk=JSON.stringify(l);if(lk!=E.lkey){E.lkey=lk;E.loopN.port.postMessage(l)}
 }
 async function listDevices(){
  try{const l=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind=='audioinput'&&d.deviceId&&d.deviceId!='default'&&d.deviceId!='communications');
@@ -283,7 +410,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&E){E.ac.r
 let timer=null,next=0,stepN=0,beats=[];
 function tick(){
  if(!E)return;const now=E.ac.currentTime,t=[];if(next<now-.2)next=now;
- while(next<now+(document.hidden?1.5:.12)){t.push(next);if(stepN%4==0){beats.push(next);if(click)clickAt(next,stepN%16==0)}next+=15/S.bpm;stepN++}
+ while(next<now+(document.hidden?1.5:.12)){t.push(next);if(stepN%4==0){beats.push(next);if(click&&!measuring)clickAt(next,stepN%16==0)}next+=15/S.bpm;stepN++}
  if(t.length)E.grain.port.postMessage({ticks:t});
 }
 function clickAt(t,hi){
@@ -294,12 +421,85 @@ let taps=[];
 function tap(){
  const t=performance.now();if(taps.length&&t-taps.at(-1)>2000)taps=[];taps=[...taps.slice(-7),t];
  // the beat moves to where you tapped
- if(E){next=E.ac.currentTime+15/S.bpm;stepN=stepN%16<4&&taps.length>1?5:1}
+ if(E&&LP.st=='empty'){next=E.ac.currentTime+15/S.bpm;stepN=stepN%16<4&&taps.length>1?5:1}
  if(taps.length<2)return say('Keep tapping to set the tempo.');
  setK('bpm',Math.round(60000*(taps.length-1)/(taps.at(-1)-taps[0])));say('Tempo '+S.bpm+' BPM.');
 }
 
-// ---- recording
+// ---- the loop pedal
+const LP={st:'empty',L:0,has:0,p:0};let kept=null,dirty=false,dirtyT=0,grabbing=null,measuring=false;
+const lsend=d=>E?.loopN.port.postMessage({do:d});
+function fromLoop(d){
+ if(d.p!==undefined)LP.p=d.p;
+ if(d.st){const was=LP.st;Object.assign(LP,{st:d.st,L:d.L,has:d.has});
+  if(d.st=='empty'){dirty=false;kept=null;clearTimeout(dirtyT);dbDo('loop',s=>s.delete(1))}
+  else if(!loading){dirty=d.st!='play'&&d.st!='stop'||dirty||was!=d.st&&(was=='rec'||was=='closing'||was=='dub')||d.has!=fromLoop.has;if(dirty){clearTimeout(dirtyT);dirtyT=setTimeout(storeLoop,1500)}}
+  fromLoop.has=d.has;show()}
+ // the beat starts where the loop starts
+ if(d.t0!==undefined){const g=15/S.bpm;stepN=Math.max(0,Math.ceil((E.ac.currentTime+.01-d.t0)/g));next=d.t0+stepN*g;beats=[]}
+ if(d.x&&grabbing){const g=grabbing;g.l??=new Float32Array(d.L);g.r??=new Float32Array(d.L);g.l.set(d.x[0],d.at);g.r.set(d.x[1],d.at);if(d.end){grabbing=null;g.ok({l:g.l,r:g.r,sr:E.ac.sampleRate})}}
+ if(d.xabort&&grabbing){const g=grabbing;grabbing=null;g.ok(null)}
+ if(d.ms!==undefined)measured(d.ms);
+}
+// copies the loop out of the audio thread a little at a time, so playback never stutters; null if the loop changed meanwhile
+function grab(){
+ if(grabbing)return grabbing.wait;const g=grabbing={};g.wait=new Promise(r=>g.ok=r);E.loopN.port.postMessage({grab:1});
+ setTimeout(()=>{if(grabbing===g){grabbing=null;g.ok(null)}},9000);return g.wait;
+}
+const idle=()=>LP.st=='play'||LP.st=='stop';
+async function storeLoop(){if(!E||!dirty||!idle())return;dirty=false;const g=await grab();if(!g){if(E&&LP.st!='empty'){dirty=true;clearTimeout(dirtyT);dirtyT=setTimeout(storeLoop,1500)}return}if(LP.st=='empty')return;kept=g;await dbDo('loop',s=>s.put(g,1))}
+// before the engine closes, keep the loop so it is there again next time
+async function stashLoop(){
+ if(LP.st!='empty'){if(!idle())dirty=true;lsend('stop');for(let i=0;i<40&&LP.st!='stop';i++)await new Promise(r=>setTimeout(r,50));if(grabbing){const g=await grabbing.wait;if(g)kept=g}clearTimeout(dirtyT);if(LP.st=='stop')await storeLoop()}
+ Object.assign(LP,{st:kept?'stop':'empty',L:kept?kept.l.length:0,has:0,p:0});
+}
+let loading=false;
+async function loadLoop(){
+ let k=kept;if(!k||!k.l?.length){Object.assign(LP,{st:'empty',L:0,has:0,p:0});return}
+ const sr=E.ac.sampleRate;loading=true;
+ if(k.sr!=sr){const n=Math.min(120*sr,Math.round(k.l.length*sr/k.sr)),o=new OfflineAudioContext(2,n,sr),b=o.createBuffer(2,k.l.length,k.sr),q=o.createBufferSource();b.copyToChannel(k.l,0);b.copyToChannel(k.r,1);q.buffer=b;q.connect(o.destination);q.start();const x=await o.startRendering();k=kept={l:x.getChannelData(0).slice(),r:x.getChannelData(1).slice(),sr}}
+ const l=k.l.slice(),r=k.r.slice();fromLoop.has=0;E.loopN.port.postMessage({load:[l,r]},[l.buffer,r.buffer]);
+ for(let i=0;i<40&&LP.has!==0||i<2;i++)await new Promise(r=>setTimeout(r,25));Object.assign(LP,{st:'stop',L:l.length||k.l.length,has:0,p:0});loading=false;dirty=false;
+}
+async function tapLoop(){
+ if(starting||closing||measuring)return;if(!E){const ok=await start();if(!ok)return}
+ player.pause();if(LP.st=='empty')say('');lsend('loop');
+}
+$('loop').onpointerdown=e=>{if(E&&e.button==0){tapLoop();$('loop').dataset.down=1}};
+$('loop').onclick=()=>{if($('loop').dataset.down){delete $('loop').dataset.down;return}tapLoop()};
+for(const ev of ['pointerup','pointercancel'])addEventListener(ev,()=>setTimeout(()=>{delete $('loop').dataset.down},50));
+$('lstop').onclick=()=>lsend('stop');$('lundo').onclick=()=>lsend('undo');
+$('lclear').onclick=()=>{
+ if(!E){const k=kept;kept=null;Object.assign(LP,{st:'empty',L:0,has:0,p:0});dbDo('loop',s=>s.delete(1));show();return say('Loop cleared.','Undo',()=>{if(LP.st!='empty')return;if(E)return say('Stop the input first.');kept=k;Object.assign(LP,{st:'stop',L:k.l.length});dbDo('loop',s=>s.put(k,1));show()})}
+ const back=idle()||LP.st=='dub';lsend('clear');if(back)say('Loop cleared.','Undo',()=>{if(E&&LP.st=='empty'){dirty=true;fromLoop.has=-1;lsend('unclear')}else say('A new loop has already replaced it.')});else say('Loop cleared.');
+};
+$('lsave').onclick=async()=>{
+ const b=$('lsave');b.disabled=true;say('Saving the loop…');
+ const g=E?await grab():kept;if(!g){say('The loop changed while it was being saved. Try again.');return show()}
+ let pk=0;for(const c of [g.l,g.r])for(const v of c){const x=v<0?-v:v;if(x>pk)pk=x}
+ const k=8388607*(pk>.99?.99/pk:1),n=g.l.length,o=new Uint8Array(n*6);for(let i=0,p=0;i<n;i++)for(const c of [g.l,g.r]){const v=Math.round(c[i]*k);o[p++]=v&255;o[p++]=v>>8&255;o[p++]=v>>16&255}
+ await keep([new Blob([o])],o.length,{mode:S.mode,bpm:S.bpm,sr:g.sr},'Loop');show();
+};
+function autoComp(){
+ const a=E.ac,t=E.st.getAudioTracks()[0].getSettings?.().latency,ms=Math.round(((a.baseLatency||0)+(a.outputLatency||0)+(Number.isFinite(t)?t:.01))*1000);
+ DEF.comp=Math.min(500,Math.max(0,ms));if(!S.compSet){S.comp=DEF.comp;knobs.comp.draw()}
+}
+$('meas').onclick=async()=>{
+ if(measuring||rec||LP.st=='rec'||LP.st=='dub'||LP.st=='closing')return say('Finish recording first.');if(!E&&!await start())return;
+ lsend('stop');measuring=true;show();say('Measuring. Keep quiet for a few seconds.');setTimeout(()=>{E?.loopN.port.postMessage({measure:1})},200);setTimeout(()=>{if(measuring)measured(-1)},9000);
+};
+function measured(ms){if(!measuring)return;measuring=false;if(ms>=0){S.compSet=true;setK('comp',Math.round(ms));say('Timing fix set to '+S.comp+' ms.')}else say('The mic could not hear the clicks clearly. Turn the volume up, unplug headphones and try again somewhere quiet.');show()}
+function showLoop(){
+ const s=LP.st,sr=E?.ac.sampleRate||kept?.sr||48000,b=$('loop'),max=120*sr,r=s=='rec'||s=='closing';b.dataset.st=s;
+ $('loopt').textContent={empty:'Record loop',rec:'Close loop',closing:'Closing on the beat',play:'Overdub',dub:'End overdub',stop:'Play loop'}[s];
+ $('loops').textContent=s=='empty'?'up to 2:00':r?mmss(LP.p/sr)+' / 2:00':s=='stop'?mmss(LP.L/sr)+' long':mmss(LP.p/sr)+' / '+mmss(LP.L/sr);
+ b.style.setProperty('--p',(s=='empty'||s=='stop'?0:LP.p/(r?max:LP.L||1)*100)+'%');
+}
+function showLoopButtons(){
+ showLoop();const s=LP.st;$('loop').disabled=measuring||starting;$('meas').disabled=measuring;$('lstop').disabled=!E||s=='empty'||s=='stop';$('lundo').disabled=!E||!LP.has;$('lundo').textContent=LP.has==2?'Redo':'Undo';$('lclear').disabled=s=='empty';$('lsave').disabled=!idle();$('snap').value=S.snap;
+}
+
+// ---- recording everything
 let rec=null;const MAXS=1800;
 async function startRec(){
  if(rec)return;if(!E&&!await start())return;
@@ -324,39 +524,56 @@ function wavBlob(list,bytes,sr){
 }
 async function finishTake(){
  const r=rec;if(!r)return;spill();rec=null;
- if(r.bytes)await keep(r.list,r.bytes,r);r.done();show();
+ if(r.bytes)await keep(r.list,r.bytes,r);else say('Nothing was recorded: no audio arrived. Stop and start the input, then try again.');r.done();show();
 }
 async function keep(list,bytes,r,note){
  const d=new Date(),p=n=>String(n).padStart(2,'0');
  const t={id:Date.now(),name:(note||MODES.find(m=>m[0]==r.mode)?.[1]||'Take')+' '+r.bpm+'bpm '+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+'.'+p(d.getMinutes())+'.'+p(d.getSeconds()),dur:bytes/6/r.sr,blob:wavBlob(list,bytes,r.sr)};
- takes.unshift(t);const ok=await dbDo('takes',s=>s.put(t,t.id));if(ok)await dbDo('parts',s=>s.clear());
+ takes.unshift(t);unload();const ok=await dbDo('takes',s=>s.put(t,t.id));if(ok&&!rec)await dbDo('parts',s=>s.clear());
  drawTakes();say(ok?'Saved '+t.name+'.':'Recorded, but this browser could not store it. Download it before you close the page.');
 }
 
 // ---- takes, kept in this browser
 let db=null,takes=[];
-const openDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('korn',1);q.onupgradeneeded=()=>{q.result.createObjectStore('takes');q.result.createObjectStore('parts')};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const openDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('korn',2);q.onupgradeneeded=()=>{for(const n of ['takes','parts','loop'])if(!q.result.objectStoreNames.contains(n))q.result.createObjectStore(n)};q.onblocked=()=>say('Close other Körn tabs, then reload this page.');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 const dbDo=(store,fn)=>new Promise(ok=>{if(!db)return ok(false);try{const x=db.transaction(store,'readwrite');fn(x.objectStore(store));x.oncomplete=()=>ok(true);x.onerror=x.onabort=()=>ok(false)}catch{ok(false)}});
 const dbAll=store=>new Promise((ok,no)=>{const q=db.transaction(store).objectStore(store).getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
-const player=new Audio();let playing=null,playUrl='';
+const player=new Audio();let loaded=null,playUrl='';
 const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const fileOf=t=>new File([t.blob],(t.name.trim().replace(/[\\/:*?"<>|]+/g,'-')||'take')+'.wav',{type:'audio/wav'});
-player.onended=player.onpause=()=>{playing=null;drawPlay()};
-player.ontimeupdate=()=>{const p=document.querySelector('.take[data-id="'+playing+'"] progress');if(p)p.value=player.currentTime};
-function drawPlay(){document.querySelectorAll('.take').forEach(d=>{const on=d.dataset.id==playing;d.querySelector('.pl').textContent=on?'Stop':'Play';if(!on)d.querySelector('progress').value=0})}
+// one player for everything: the bar under Record shows the take that is loaded, or the newest one
+const pick=()=>takes.find(t=>t.id==loaded)||takes[0];
+function load(t){if(loaded==t.id)return;player.pause();if(playUrl)URL.revokeObjectURL(playUrl);playUrl=URL.createObjectURL(t.blob);loaded=t.id;player.src=playUrl}
+function unload(){player.pause();loaded=null;player.removeAttribute('src')}
+function toggle(t){
+ if(!t)return;if(rec)return say('Stop recording first.');
+ if(loaded==t.id&&!player.paused)return player.pause();
+ lsend('stop');load(t);player.play().catch(e=>{if(e.name!='AbortError')say('That take could not be played here. Download it instead.')});
+}
+for(const e of ['play','pause','ended','emptied'])player.addEventListener(e,drawPlay);player.ontimeupdate=player.onseeked=drawPlay;
+let seeking=false;
+function drawPlay(){
+ const on=!player.paused&&!player.ended,t=pick(),pos=loaded==null?0:player.currentTime;
+ document.querySelectorAll('.take').forEach(d=>{const m=d.dataset.id==loaded;d.querySelector('.pl').textContent=m&&on?'Pause':'Play';d.querySelector('progress').value=m?pos:0});
+ $('last').hidden=!t||!!rec;if(!t)return;
+ $('lplay').textContent=on?'Pause':'Play';$('lname').textContent=mmss(pos)+' / '+mmss(t.dur)+' · '+t.name;if(!seeking)$('lseek').value=t.dur?pos/t.dur*1000:0;
+}
+$('lplay').onclick=()=>toggle(pick());
+$('lseek').oninput=e=>{const t=pick();if(!t)return;seeking=true;load(t);player.currentTime=e.target.value/1000*t.dur};$('lseek').onchange=()=>{seeking=false;drawPlay()};
+$('lall').onclick=()=>$('takesec').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 function drawTakes(){
  const box=$('takes');box.replaceChildren();
- if(!takes.length){const p=document.createElement('p');p.className='note';p.textContent='Nothing recorded yet. Takes are 24-bit stereo WAV files, stored in this browser until you delete them.';box.append(p);return}
+ if(!takes.length){const p=document.createElement('p');p.className='note';p.textContent='Nothing saved yet. Takes are 24-bit stereo WAV files, stored in this browser until you delete them.';box.append(p);drawPlay();return}
  for(const t of takes){
   const d=document.createElement('div'),n=document.createElement('input'),i=document.createElement('p'),g=document.createElement('progress'),r=document.createElement('div');
-  d.className='take';d.dataset.id=t.id;n.type='text';n.value=t.name;n.maxLength=80;n.setAttribute('aria-label','Take name');n.onchange=()=>{t.name=n.value.trim()||'Take';n.value=t.name;dbDo('takes',s=>s.put(t,t.id))};
+  d.className='take';d.dataset.id=t.id;n.type='text';n.value=t.name;n.maxLength=80;n.setAttribute('aria-label','Take name');n.onchange=()=>{t.name=n.value.trim()||'Take';n.value=t.name;drawPlay();dbDo('takes',s=>s.put(t,t.id))};
   i.className='note';i.textContent=mmss(t.dur)+' · '+(t.blob.size/1048576).toFixed(1)+' MB';g.max=t.dur;g.value=0;r.className='row';
   const b=(x,fn,c)=>{const e=document.createElement('button');e.textContent=x;if(c)e.className=c;e.onclick=fn;r.append(e)};
-  b('Play',()=>{if(playing==t.id)return player.pause();if(rec)return say('Stop recording first.');player.pause();if(playUrl)URL.revokeObjectURL(playUrl);playUrl=URL.createObjectURL(t.blob);player.src=playUrl;player.play().then(()=>{playing=t.id;drawPlay()}).catch(()=>say('That take could not be played here. Download it instead.'))},'pl');
+  b('Play',()=>toggle(t),'pl');
   b('Download',()=>{const a=document.createElement('a'),f=fileOf(t);a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say('Downloading '+f.name+'.')});
   let can=false;try{can=!!navigator.canShare?.({files:[new File([''],'a.wav',{type:'audio/wav'})]})}catch{}
   if(can)b('Share',()=>navigator.share({files:[fileOf(t)],title:t.name}).catch(()=>{}));
-  b('Delete',()=>{if(playing==t.id)player.pause();const at=takes.indexOf(t);takes.splice(at,1);dbDo('takes',s=>s.delete(t.id));drawTakes();say('Deleted '+t.name+'.','Undo',()=>{takes.splice(at,0,t);dbDo('takes',s=>s.put(t,t.id));drawTakes()})});
+  b('Delete',()=>{if(loaded==t.id)unload();const at=takes.indexOf(t);takes.splice(at,1);dbDo('takes',s=>s.delete(t.id));drawTakes();say('Deleted '+t.name+'.','Undo',()=>{takes.splice(at,0,t);dbDo('takes',s=>s.put(t,t.id));drawTakes()})});
   d.append(n,i,g,r);box.append(d);
  }
  drawPlay();
@@ -381,7 +598,7 @@ function frame(ts){
  if(!hold){const a=Math.floor(histT/.025);histT+=dt;const b=Math.floor(histT/.025);for(let i=Math.max(a+1,b-COLS+1);i<=b;i++)hist[i%COLS]=0;for(let i=Math.max(a+(b>a?1:0),b-COLS+1);i<=b;i++)hist[i%COLS]=Math.max(hist[i%COLS],p)}
  meter('mi',mIn,.99);meter('mo',mOut,.85);
  const now=E.ac.currentTime;while(beats.length&&beats[0]<now-.09)beats.shift();$('click').classList.toggle('beat',beats.length>0&&beats[0]<=now);
- if(rec)$('clock').textContent=mmss(rec.bytes/6/rec.sr);
+ showLoop();if(rec)$('clock').textContent=mmss(rec.bytes/6/rec.sr);
  paint();requestAnimationFrame(frame);
 }
 
@@ -399,16 +616,17 @@ for(const [box,k,name,lo,hi,txt] of KN){
  dial.onpointercancel=dial.onlostpointercapture=()=>{from=null};
  dial.onkeydown=e=>{const s={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10}[e.key];if(s){e.preventDefault();setK(k,S[k]+s)}};
 }
-function setK(k,v){const n=knobs[k];S[k]=Math.min(n.hi,Math.max(n.lo,v));n.draw();apply();save();if(!E)paint()}
+function setK(k,v){const n=knobs[k];S[k]=Math.min(n.hi,Math.max(n.lo,v));if(k=='comp')S.compSet=v!=DEF.comp;n.draw();apply();save();if(!E)paint()}
 for(const [k,n] of MODES){const b=document.createElement('button');b.textContent=n;b.dataset.m=k;b.onclick=()=>{S.mode=k;save();show()};$('modes').append(b)}
 function show(){
  const press=(id,v)=>$(id).setAttribute('aria-pressed',!!v);
- $('power').textContent=E?'Stop input':'Start input';press('power',E);press('hold',hold);press('rec',rec);$('rec').setAttribute('aria-label',rec?'Stop recording':'Record');if(!rec)$('clock').textContent='Record';
+ $('power').textContent=E?'Stop input':'Start input';press('power',E);press('hold',hold);press('rec',rec);$('rec').setAttribute('aria-label',rec?'Stop recording everything':'Record everything');if(!rec)$('clock').textContent='Record everything';showLoopButtons();
  press('click',click);press('mon',mon);$('mon').textContent='Monitor: '+(mon?'on':'off');
  for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m==S.mode);$('info').textContent=MODES.find(m=>m[0]==S.mode)[2];
  $('chan').value=S.chan;$('lat').value=S.lat;for(const id of ['dev','lat'])$(id).disabled=!!rec;
- for(const k in knobs)knobs[k].draw();apply();if(!E)requestAnimationFrame(frame);
+ for(const k in knobs)knobs[k].draw();apply();drawPlay();if(!E)requestAnimationFrame(frame);
 }
+$('snap').onchange=e=>{S.snap=e.target.value;save();apply()};
 $('power').onclick=()=>{if(E)shutdown();else{say('Allow the microphone if your browser asks.');start()}};
 $('rec').onclick=()=>rec?stopRec():startRec();
 $('hold').onclick=()=>{if(!E)return say('Start the input first. Hold freezes what it has heard.');hold=!hold;show()};
@@ -420,15 +638,15 @@ $('dev').onchange=e=>{S.dev=e.target.value;save();restart()};$('lat').onchange=e
 $('chan').onchange=e=>{S.chan=e.target.value;save();if(E)route()};
 $('helpb').onclick=()=>{const h=$('help').hidden;$('help').hidden=!h;$('helpb').setAttribute('aria-pressed',h)};
 addEventListener('keydown',e=>{
- if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||/^(INPUT|SELECT)$/.test(e.target.tagName))return;
- const id={Space:'rec',KeyH:'hold',KeyC:'click',KeyM:'mon',KeyT:'tap'}[e.code];if(!id)return;e.preventDefault();id=='tap'?tap():$(id).click();
+ if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||e.target.matches?.('input[type=text],select'))return;
+ const id={Space:'loop',KeyS:'lstop',KeyU:'lundo',KeyR:'rec',KeyH:'hold',KeyC:'click',KeyM:'mon',KeyT:'tap',KeyP:'lplay'}[e.code];if(!id)return;e.preventDefault();id=='tap'?tap():$(id).click();
 });
-addEventListener('keyup',e=>{if(e.code=='Space'&&!/^(INPUT|SELECT)$/.test(e.target.tagName))e.preventDefault()});
+addEventListener('keyup',e=>{if(e.code=='Space'&&!e.target.matches?.('input[type=text],select'))e.preventDefault()});
 addEventListener('resize',()=>{if(!E)paint()});
-addEventListener('beforeunload',e=>{if(rec)e.preventDefault()});
+addEventListener('beforeunload',e=>{if(rec||dirty)e.preventDefault()});
 show();drawTakes();
 (async()=>{
- try{db=await openDB();takes=(await dbAll('takes')).sort((a,b)=>b.id-a.id);drawTakes();
+ try{db=await openDB();db.onversionchange=()=>db.close();{const k=await new Promise(r=>{const q=db.transaction('loop').objectStore('loop').get(1);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});if(k?.l?.length&&LP.st=='empty'&&!E){kept=k;Object.assign(LP,{st:'stop',L:k.l.length});show()}}takes=(await dbAll('takes')).sort((a,b)=>b.id-a.id);drawTakes();
   // audio left over from a recording that never got to finish
   const p=(await dbAll('parts')).sort((a,b)=>a.n-b.n);if(p.length&&!rec){const l=p.map(x=>x.x);await keep(l,l.reduce((n,x)=>n+x.byteLength,0),p[0],'Recovered')}
  }catch{say('This browser is not storing data here, so download takes before you close the page.')}
