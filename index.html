@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Körn</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d2126">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Körn">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&display=swap">
+<style>
+:root{--bg:#1d2126;--panel:#2a3038;--line:#454e59;--fg:#eef0ea;--dim:#a3adb8;--hot:#ffcf33;--play:#4fd6c2;--red:#e5484d;--well:#14171b;--font:'Chakra Petch',system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 var(--font)}
+main{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{font-size:20px;margin:0;letter-spacing:.06em}h2{font-size:14px;margin:0;color:var(--dim);font-weight:600}
+button,select,input[type=text],a.btn{font:600 14px var(--font);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:44px;min-width:0;padding:0 8px}
+button,a.btn{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+select{width:100%}input[type=text]{width:100%;font-size:16px}
+button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#1d2126}
+button:disabled,select:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--play);outline-offset:2px}
+section{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.top{display:flex;justify-content:space-between;align-items:center}.top button{min-width:44px;border-radius:50%}
+.note{font-size:13px;color:var(--dim);margin:0}
+#msg{font-size:14px;margin:0}#msg:empty{display:none}#msg button{margin-left:8px;min-height:36px}
+#help{font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px}#help p{margin:0 0 8px}#help p:last-child{margin:0}
+#bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;display:flex;flex-direction:column;gap:8px;margin:-8px 0}
+#rec{color:var(--red);display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px}
+#rec i{width:16px;height:16px;border-radius:50%;background:currentColor}#rec span{color:var(--fg);font-variant-numeric:tabular-nums}
+#rec[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}#rec[aria-pressed=true] i{border-radius:2px}#rec[aria-pressed=true] span{color:#fff}
+#power,#hold{min-height:52px}
+#view{width:100%;height:110px;display:block;background:var(--well);border-radius:6px}
+.meter{display:grid;grid-template-columns:28px 1fr 34px;gap:8px;align-items:center;font-size:13px;color:var(--dim)}
+.meter div{height:8px;background:var(--well);border-radius:4px;overflow:hidden}.meter b{display:block;height:100%;width:100%;background:var(--play);transform-origin:left;transform:scaleX(0)}
+.meter em{font-style:normal;text-align:right}.meter.hot b{background:var(--red)}.meter.hot em{color:var(--red)}
+.knobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 4px}
+.kn{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--dim)}.kn output{color:var(--fg);font-variant-numeric:tabular-nums}
+.dial{width:62px;height:62px;border-radius:50%;position:relative;touch-action:none;cursor:ns-resize;background:conic-gradient(from 225deg,var(--hot) var(--a),var(--line) 0 270deg,transparent 0)}
+.dial::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--panel);border:1px solid var(--line)}
+.dial::after{content:"";position:absolute;left:calc(50% - 2px);top:9px;width:4px;height:18px;border-radius:2px;background:var(--fg);transform-origin:2px 22px;transform:rotate(calc(var(--a) - 135deg))}
+.tempo{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}.tempo .dial{width:84px;height:84px}.tempo .dial::after{height:24px;transform-origin:2px 33px}.tempo output{font-size:17px}
+.tempo .set{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#click.beat{box-shadow:0 0 0 3px var(--play)}
+#modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.take{display:flex;flex-direction:column;gap:8px;background:var(--panel);border-radius:6px;padding:10px}.take button,.take a.btn,.take input{background:var(--bg)}
+.take progress{width:100%;height:6px;accent-color:var(--play)}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)}
+@media(max-width:359px){.knobs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:900px){main{max-width:980px;display:grid;grid-template-columns:1fr 1fr;gap:16px 32px;align-items:start}.top,#help,#msg,#bar{grid-column:1/-1}#view{height:150px}.col{display:flex;flex-direction:column;gap:16px}}
+@media(max-width:899px){.col{display:contents}}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1>Körn</h1><button id="helpb" aria-pressed="false" aria-label="Help">?</button></div>
+<div id="help" hidden>
+<p>Tap Start input and allow the microphone. Play or sing: the grains chop up the last few seconds of what came in. Record saves the result as a take below.</p>
+<p>Put headphones on before you turn on Monitor. Through a speaker, the mic hears the output and it howls. Recording works with Monitor off too.</p>
+<p>In the picture, the teal area is how far back Time reaches. Hold freezes it, so the grains keep playing the same sound.</p>
+<p>Double tap a knob to reset it. Keys: Space records, H holds, T taps the tempo, C toggles the click, M toggles Monitor.</p>
+</div>
+<div id="bar">
+<div class="row"><button id="power" aria-pressed="false">Start input</button><button id="rec" aria-pressed="false" aria-label="Record"><i></i><span id="clock">Record</span></button><button id="hold" aria-pressed="false">Hold</button></div>
+</div>
+<p id="msg" role="status"></p>
+<div class="col">
+<canvas id="view" role="img" aria-label="The last 8 seconds of input, with the part Time reaches highlighted"></canvas>
+<div><div class="meter" id="mi"><span>In</span><div><b></b></div><em></em></div><div class="meter" id="mo"><span>Out</span><div><b></b></div><em></em></div></div>
+<section><h2>Tempo</h2><div class="tempo"><div id="k_tempo"></div><div class="set"><button id="tap">Tap tempo</button><button id="click" aria-pressed="false">Click</button><button id="bm" aria-label="One BPM slower">−1</button><button id="bp" aria-label="One BPM faster">+1</button></div></div><p class="note">Mosaic and Blocks play in time with this. The click stays out of the recording, unless your mic hears it from a speaker.</p></section>
+<section><h2>Grains</h2><div id="modes"></div><p class="note" id="info"></p><div class="knobs" id="k_grain"></div></section>
+</div>
+<div class="col">
+<section><h2>Input and output</h2>
+<label>Input<select id="dev"><option value="">Default input</option></select></label>
+<div class="row"><label>Channels<select id="chan"><option value="stereo">Stereo or mono mic</option><option value="left">Left / input 1 only</option><option value="right">Right / input 2 only</option></select></label><label>Audio buffer<select id="lat"><option value="0">Low latency</option><option value="1">Stable</option></select></label></div>
+<div class="tempo"><div class="knobs" id="k_io" style="grid-template-columns:1fr 1fr;grid-column:1/-1"></div></div>
+<button id="mon" aria-pressed="false">Monitor: off</button><p class="note" id="monnote">Use headphones before turning this on. Recording works either way.</p></section>
+<section><h2>Takes</h2><div id="takes" style="display:flex;flex-direction:column;gap:10px"></div></section>
+<p class="note">Version 1.0</p>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+// ---- Grains: the worklet from Dubräut, unchanged. It keeps the last 8 seconds it hears and plays small pieces back
+const GR_SRC=`
+const WIN=new Float32Array(513);for(let i=0;i<=512;i++)WIN[i]=.5-.5*Math.cos(Math.PI*i/512);
+const MODES={mosaic:0,haze:1,tunnel:2,blocks:3,glide:4,reverse:5};
+class GrainFX extends AudioWorkletProcessor{
+ constructor(o){super();const sr=sampleRate;
+  this.N=1<<Math.ceil(Math.log2(sr*8));this.mask=this.N-1;this.buf=new Float32Array(this.N);this.w=0;
+  const G=32;this.G=G;this.gp=new Float64Array(G);this.gr=new Float32Array(G);this.gg=new Float32Array(G);this.gl=new Float32Array(G);this.ga=new Float32Array(G);this.gm=new Float32Array(G);this.gf=new Float32Array(G);this.on=new Uint8Array(G);this.live=0;
+  this.c={mode:'mosaic',act:.5,time:.4,pitch:.3,shape:.4,filt:0,space:.3,hold:false,bpm:120};
+  this.ticks=[];this.th=0;this.lastTick=-1e9;this.nextStep=0;this.spawnIn=0;this.half=-1;
+  this.blk=0;this.blkDel=0;this.blkLen=0;this.blkRate=1;this.blkHalf=false;
+  this.ic1=0;this.ic2=0;this.fa1=1;this.fa2=0;this.fa3=0;this.fk=1.25;this.fmode=0;
+  const L=[1427,1637,1871,2063].map(n=>Math.round(n*sr/44100));this.rl=L;this.rb=L.map(n=>new Float32Array(n));this.ri=[0,0,0,0];this.rd=[0,0,0,0];
+  this.quiet=0;this.idle=false;this.seed=12345;
+  if(o&&o.processorOptions&&o.processorOptions.cfg)this.cfg(o.processorOptions.cfg);
+  this.port.onmessage=e=>{const d=e.data;if(d.cfg)this.cfg(d.cfg);if(d.ticks)for(const t of d.ticks)this.ticks.push(Math.round(t*sampleRate));if(d.ping)this.port.postMessage({pong:d.ping})};
+ }
+ cfg(c){Object.assign(this.c,c);const sr=sampleRate,f=this.c.filt;
+  // filter: below 0 a low pass closing from 20 kHz to 200 Hz, above 0 a high pass opening from 20 Hz to 4 kHz
+  this.fmode=f<-1?1:f>1?2:0;const fc=f<0?20000*Math.pow(.01,-f/50):20*Math.pow(200,f/50),g=Math.tan(Math.PI*Math.min(fc,sr*.45)/sr),k=this.fk;
+  this.fa1=1/(1+g*(g+k));this.fa2=g*this.fa1;this.fa3=g*this.fa2;
+  if(c.hold===false||c.mode!==undefined)this.blk=0;
+ }
+ rnd(){this.seed=(this.seed*1664525+1013904223)>>>0;return this.seed/4294967296}
+ // octave jumps and a little detune, more of both with Pitch
+ prate(){const p=this.c.pitch,r=this.rnd();let k=1;if(r<p*.5)k=this.rnd()<.6?2:.5;if(p>.75&&this.rnd()<(p-.75))k*=this.rnd()<.5?2:.5;return k*Math.pow(2,(this.rnd()*2-1)*p*.12/12)}
+ fade(base){return Math.min(.5,Math.max(.01,base*(1-this.c.shape)+.01))}
+ spawn(delay,len,rate,glide,amp,fade){
+  len=Math.max(64,len|0);let i=0;while(i<this.G&&this.on[i])i++;if(i==this.G)return;
+  const span=Math.max(Math.abs(rate),Math.abs(rate+glide*len))*len,lo=this.c.hold?span+64:Math.max(64,(rate>1?(rate-1)*len:0)+64),hi=this.N-span-256;
+  delay=Math.min(Math.max(delay,rate<0?Math.max(lo,span+64):lo),hi);
+  this.gp[i]=this.w-delay;this.gr[i]=rate;this.gg[i]=glide;this.gl[i]=len;this.ga[i]=0;this.gm[i]=amp;this.gf[i]=fade;this.on[i]=1;this.live++;
+ }
+ step(){
+  const c=this.c,sr=sampleRate,s=sr*15/c.bpm,T=.05*Math.pow(80,c.time)*sr,a=c.act,m=MODES[c.mode]|0;
+  if(m==0){ // Mosaic: rhythmic pieces of the recent past, often an octave away
+   if(this.rnd()<.2+.8*a){const n=this.rnd()<(1-a)*.6?4:this.rnd()<.5?2:1,len=s*n,back=s*(1+Math.floor(this.rnd()*Math.max(1,T/s)));
+    let r=this.prate();if(this.rnd()<c.pitch*.15)r=-r;this.spawn(back+len,len,r,0,.7,this.fade(.35))}
+  }else if(m==3){ // Blocks: tempo-locked stutters and repeats
+   if(this.blk>0){this.blk--;this.spawn(this.blkDel,this.blkLen,this.blkRate,0,.85,this.fade(.12));if(this.blkHalf)this.half=this.blkLen}
+   else if(this.rnd()<a*.7){const sz=this.rnd()<.35+.3*a?.5:1;this.blkLen=s*sz;this.blkHalf=sz<1;this.blk=[2,3,4,8][Math.floor(this.rnd()*4)]-1;
+    this.blkDel=s*(1+Math.floor(this.rnd()*Math.max(1,Math.min(16,T/s))));this.blkRate=this.rnd()<c.pitch*.5?(this.rnd()<.5?2:.5):1;if(this.rnd()<c.pitch*.2)this.blkRate=-this.blkRate;
+    this.spawn(this.blkDel,this.blkLen,this.blkRate,0,.85,this.fade(.12));if(this.blkHalf)this.half=this.blkLen}
+  }
+ }
+ // modes that spray grains continuously
+ cont(){
+  const c=this.c,sr=sampleRate,T=.05*Math.pow(80,c.time)*sr,a=c.act,m=MODES[c.mode]|0;let len,next;
+  if(m==1){len=Math.min(.5*sr,.06*sr+T*.15);this.spawn(len+this.rnd()*T,len,this.prate(),0,.38,this.fade(.5));next=(.07-.062*a)*sr}
+  else if(m==2){len=(.6+this.rnd()*.6)*sr;const r=this.rnd()<.35+c.pitch*.5?.5:(c.pitch>.5&&this.rnd()<.25?2:1);this.spawn(T*(.9+this.rnd()*.2)+len,len,r,0,.3,this.fade(.5));next=(.14-.09*a)*sr}
+  else if(m==4){len=Math.min(.7*sr,.15*sr+T*.12);const to=Math.pow(2,(this.rnd()<.5?-1:1)*c.pitch*(.2+this.rnd()*.8)),r0=this.rnd()<c.pitch*.3?.5:1;this.spawn(len*2+this.rnd()*T,len,r0,(r0*to-r0)/len,.4,this.fade(.45));next=(.1-.075*a)*sr}
+  else if(m==5){len=Math.min(1.5*sr,.1*sr+T*.4);this.spawn(64+this.rnd()*T,len,-this.prate(),0,.5,this.fade(.4));next=len*(.6-.45*a)}
+  else next=sr*.05;
+  this.spawnIn=Math.max(32,next);
+ }
+ process(inputs,outputs){
+  const out=outputs[0][0],inp=inputs[0]&&inputs[0][0],n=out.length,c=this.c,sr=sampleRate,s=sr*15/c.bpm,m=MODES[c.mode]|0,cont=m==1||m==2||m==4||m==5;
+  // asleep while nothing comes in, nothing is held and every tail has died
+  let pk=0;if(inp)for(let i=0;i<n;i++){const v=inp[i]<0?-inp[i]:inp[i];if(v>pk)pk=v}
+  // input silent for the reach of Time plus 4 s of tail: nothing left to play
+  if(pk>1e-5||c.hold){this.quiet=0;this.idle=false}else if(!this.idle&&++this.quiet>sr*(4+.05*Math.pow(80,c.time))/128){this.idle=true;this.on.fill(0);this.live=0;this.blk=0;this.half=-1}
+  if(this.idle){out.fill(0);if(this.th>64){this.ticks.splice(0,this.th);this.th=0}while(this.th<this.ticks.length&&this.ticks[this.th]<currentFrame)this.th++;return true}
+  const B=this.buf,M=this.mask,rb=this.rb,rl=this.rl,ri=this.ri,rd=this.rd,sp=c.space,fb=.62+sp*.35,wet=sp*.32,dry=1-sp*.45;
+  for(let i=0;i<n;i++){
+   const f=currentFrame+i;
+   if(!c.hold){B[this.w&M]=inp?inp[i]:0;this.w++}
+   // steps: the transport's ticks when it runs, otherwise a free clock at the tempo
+   if(this.th<this.ticks.length&&this.ticks[this.th]<=f){while(this.th<this.ticks.length&&this.ticks[this.th]<=f)this.th++;this.lastTick=f;this.nextStep=f+s;if(!cont)this.step()}
+   else if(f-this.lastTick>s*2.5&&f>=this.nextStep){this.nextStep=f+s;if(!cont)this.step()}
+   if(this.half>0&&--this.half<=0){this.half=-1;this.spawn(this.blkDel,this.blkLen,this.blkRate,0,.85,this.fade(.12))}
+   if(cont&&--this.spawnIn<=0)this.cont();
+   let y=0;
+   if(this.live)for(let g=0;g<this.G;g++){if(!this.on[g])continue;
+    const L=this.gl[g],ph=this.ga[g]/L,fd=this.gf[g];
+    const env=ph<fd?WIN[(ph/fd*512)|0]:ph>1-fd?WIN[((1-ph)/fd*512)|0]:1;
+    const p=this.gp[g],pi=Math.floor(p),fr=p-pi,a0=B[pi&M];y+=(a0+(B[(pi+1)&M]-a0)*fr)*env*this.gm[g];
+    this.gp[g]=p+this.gr[g];this.gr[g]+=this.gg[g];if(++this.ga[g]>=L){this.on[g]=0;this.live--}}
+   // filter
+   if(this.fmode){const v3=y-this.ic2,v1=this.fa1*this.ic1+this.fa2*v3,v2=this.ic2+this.fa2*this.ic1+this.fa3*v3;this.ic1=2*v1-this.ic1;this.ic2=2*v2-this.ic2;y=this.fmode==1?v2:y-this.fk*v1-v2}
+   // space: four feedback delays mixed through a Hadamard matrix, damped
+   if(sp>.005){const a=rb[0][ri[0]],b=rb[1][ri[1]],cc=rb[2][ri[2]],d=rb[3][ri[3]],q=.5*fb;
+    rd[0]+=.45*((a+b+cc+d)*q-rd[0]);rd[1]+=.45*((a-b+cc-d)*q-rd[1]);rd[2]+=.45*((a+b-cc-d)*q-rd[2]);rd[3]+=.45*((a-b-cc+d)*q-rd[3]);
+    for(let k=0;k<4;k++){rb[k][ri[k]]=y*.35+rd[k];if(++ri[k]>=rl[k])ri[k]=0}
+    y=y*dry+(a+b+cc+d)*wet}
+   out[i]=y>1||y<-1?Math.tanh(y):y;
+  }
+  if(this.th>256){this.ticks.splice(0,this.th);this.th=0}
+  return true;
+ }
+}
+registerProcessor('grain-fx',GrainFX);`;
+// ---- the recorder: packs what it hears into 24-bit stereo and hands it over about every sixth of a second
+const REC_SRC=`
+class Rec24 extends AudioWorkletProcessor{
+ constructor(){super();this.on=false;this.fresh();this.port.onmessage=e=>{if(e.data.on){this.fresh();this.on=true}else if(this.on){this.on=false;this.flush();this.port.postMessage({done:1})}}}
+ fresh(){this.b=new Uint8Array(8192*6);this.p=0}
+ flush(){if(this.p){const a=this.b.slice(0,this.p).buffer;this.port.postMessage({pcm:a},[a])}this.p=0}
+ process(inputs){
+  if(!this.on)return true;const I=inputs[0],L=I[0],R=I[1]||L,n=L?L.length:128,b=this.b;let p=this.p;
+  for(let i=0;i<n;i++)for(let c=0;c<2;c++){let v=L?(c?R:L)[i]:0;v=Math.round((v>1?1:v<-1?-1:v)*8388607);b[p++]=v&255;b[p++]=v>>8&255;b[p++]=v>>16&255}
+  this.p=p;if(p>=b.length)this.flush();return true;
+ }
+}
+registerProcessor('rec-24',Rec24);`;
+const MODES=[['mosaic','Mosaic','Rhythmic pieces of the last few seconds, often an octave up or down, playing along on the beat.'],
+ ['haze','Haze','A thick, smeared cloud of short soft grains.'],
+ ['tunnel','Tunnel','Long overlapping grains from one spot: a drone built from what came in.'],
+ ['blocks','Blocks','Tempo-locked stutters: a 16th or 32nd repeated 2 to 8 times.'],
+ ['glide','Glide','Grains that slide up or down in pitch. Pitch sets how far.'],
+ ['reverse','Reverse','Long backwards grains.']];
+// ---- settings, kept on this device
+const DEF={bpm:120,mode:'mosaic',act:50,time:40,pitch:30,shape:40,filt:0,space:30,lvl:70,gain:0,dry:100,chan:'stereo',lat:0,dev:''};
+const secsOf=t=>.05*Math.pow(80,t/100);
+const KN=[
+ ['k_tempo','bpm','Tempo',40,240,v=>v+' BPM'],
+ ['k_grain','act','Activity',0,100],['k_grain','time','Time',0,100,v=>{const x=secsOf(v);return x<1?Math.round(x*1000)+' ms':x.toFixed(1)+' s'}],['k_grain','pitch','Pitch',0,100],['k_grain','shape','Shape',0,100],
+ ['k_grain','filt','Filter',-50,50,v=>v<0?'LP '+-v:v>0?'HP '+v:'Off'],['k_grain','space','Space',0,100],['k_grain','lvl','Level',0,100],
+ ['k_io','gain','Input gain',-24,24,v=>(v>0?'+':'')+v+' dB'],['k_io','dry','Dry level',0,100]];
+const S={...DEF};
+try{const o=JSON.parse(localStorage.getItem('korn-settings')||'{}');
+ for(const [,k,,lo,hi] of KN)if(Number.isFinite(o[k]))S[k]=Math.min(hi,Math.max(lo,Math.round(o[k])));
+ if(MODES.some(m=>m[0]==o.mode))S.mode=o.mode;if(['stereo','left','right'].includes(o.chan))S.chan=o.chan;S.lat=o.lat==1?1:0;if(typeof o.dev=='string')S.dev=o.dev}catch{}
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('korn-settings',JSON.stringify(S))}catch{}},200)};
+let hold=false,mon=false,click=false;
+function say(t,label,fn){$('msg').textContent=t;if(fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{$('msg').textContent='';fn()};$('msg').append(b)}}
+
+// ---- the audio graph, built when the input starts and closed when it stops
+let E=null,starting=false;
+const softClip=Float32Array.from({length:8193},(_,i)=>{const x=(i/4096-1)*4,a=Math.abs(x);return Math.sign(x)*(a<.8?a:.8+.19*Math.tanh((a-.8)/.19))});
+async function start(){
+ if(E||starting)return !!E;starting=true;$('power').disabled=true;let st=null,ac=null;
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw Error('Audio input needs a secure page. Open this over https (GitHub Pages works).');
+  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch{}
+  const C=window.AudioContext||window.webkitAudioContext;ac=new C({latencyHint:S.lat?'playback':'interactive'});ac.resume().catch(()=>{});
+  if(!ac.audioWorklet)throw Error('This browser has no AudioWorklet, which the grains need. Try a current Chrome, Edge, Firefox or Safari.');
+  // the phone's voice processing would fight the music, so it is all off
+  const want=dev=>({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2},...(dev?{deviceId:{exact:dev}}:{})}});
+  try{st=await navigator.mediaDevices.getUserMedia(want(S.dev))}
+  catch(e){if(!S.dev||e.name=='NotAllowedError')throw e;S.dev='';st=await navigator.mediaDevices.getUserMedia(want(''));say('Your saved input is not connected, so this is the default one.')}
+  const url=URL.createObjectURL(new Blob([GR_SRC,REC_SRC],{type:'text/javascript'}));
+  try{await ac.audioWorklet.addModule(url)}finally{URL.revokeObjectURL(url)}
+  await ac.resume();
+  const gn=v=>{const g=ac.createGain();g.gain.value=v;return g},an=()=>{const a=ac.createAnalyser();a.fftSize=2048;return a};
+  const src=ac.createMediaStreamSource(st),inG=gn(1),split=ac.createChannelSplitter(2),join=ac.createChannelMerger(2),dry=gn(0),wet=gn(0),sum=gn(.25),clip=ac.createWaveShaper(),monG=gn(0),inA=an(),outA=an();
+  // a mono mic fills both channels
+  inG.channelCount=2;inG.channelCountMode='explicit';
+  const grain=new AudioWorkletNode(ac,'grain-fx',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit',processorOptions:{cfg:cfg()}});
+  const recN=new AudioWorkletNode(ac,'rec-24',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:'explicit'});
+  clip.curve=softClip;
+  src.connect(inG).connect(split);join.connect(dry).connect(sum);join.connect(grain).connect(wet).connect(sum);join.connect(inA);
+  // straight through up to -2 dB, rounded off above that so loud moments never clip hard; Monitor and Record take the same signal
+  sum.connect(clip);clip.connect(monG).connect(ac.destination);clip.connect(outA);clip.connect(recN).connect(ac.destination);
+  recN.port.onmessage=e=>{if(e.data.pcm)gotPcm(e.data.pcm);if(e.data.done)finishTake()};
+  E={ac,st,inG,split,join,dry,wet,monG,inA,outA,grain,recN,key:''};route();
+  st.getAudioTracks()[0].onended=()=>{if(E&&E.st===st)shutdown('The input was disconnected.')};
+  ac.onstatechange=()=>{if(E&&E.ac===ac&&ac.state!='running'&&ac.state!='closed'){ac.resume().catch(()=>{});say('Audio was interrupted. Tap Start input again if it does not come back.')}};
+  hist.fill(0);histT=0;lastFrame=0;next=ac.currentTime+.05;stepN=0;clearInterval(timer);timer=setInterval(tick,25);
+  listDevices();lock();apply(true);requestAnimationFrame(frame);if($('msg').textContent.startsWith('Allow'))say('');
+ }catch(e){
+  st?.getTracks().forEach(t=>t.stop());ac?.close().catch(()=>{});E=null;
+  say(e.name=='NotAllowedError'?'Microphone access is blocked. Allow it for this site in your browser settings, then tap Start input.':e.name=='NotFoundError'?'No audio input found. Plug in a mic or interface.':e.name=='NotReadableError'?'Another app is using that input. Close it and try again.':e.message||'The input could not start.');
+ }
+ starting=false;$('power').disabled=false;show();return !!E;
+}
+async function shutdown(text){
+ if(!E)return;await stopRec();const x=E;if(!x)return;E=null;clearInterval(timer);
+ x.st.getTracks().forEach(t=>{t.onended=null;t.stop()});x.ac.onstatechange=null;await x.ac.close().catch(()=>{});
+ mon=false;hold=false;wake?.release().catch(()=>{});wake=null;if(text)say(text);show();
+}
+async function restart(){if(!E)return;const m=mon;await shutdown();mon=m;await start()}
+function route(){
+ const {split,join}=E;split.disconnect();
+ const a=S.chan=='right'?1:0,b=S.chan=='left'?0:1;split.connect(join,a,0);split.connect(join,b,1);
+}
+const cfg=()=>({mode:S.mode,act:S.act/100,time:S.time/100,pitch:S.pitch/100,shape:S.shape/100,filt:S.filt,space:S.space/100,hold,bpm:S.bpm});
+function apply(now){
+ if(!E)return;const set=(p,v)=>now?p.value=v:p.setTargetAtTime(v,E.ac.currentTime,.015);
+ const c=cfg(),k=JSON.stringify(c);if(k!=E.key){E.key=k;E.grain.port.postMessage({cfg:c})}
+ set(E.inG.gain,10**(S.gain/20));set(E.dry.gain,(S.dry/100)**2);set(E.wet.gain,(S.lvl/100)**2*1.4);set(E.monG.gain,mon?1:0);
+}
+async function listDevices(){
+ try{const l=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind=='audioinput'&&d.deviceId&&d.deviceId!='default'&&d.deviceId!='communications');
+  $('dev').replaceChildren(new Option('Default input',''),...l.map((d,i)=>new Option(d.label||'Input '+(i+1),d.deviceId)));$('dev').value=l.some(d=>d.deviceId==S.dev)?S.dev:''}catch{}
+}
+try{navigator.mediaDevices?.addEventListener('devicechange',listDevices)}catch{}
+// keep the screen on while the input runs: phones cut the mic when they sleep
+let wake=null;async function lock(){try{wake=await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&E){E.ac.resume().catch(()=>{});lock()}});
+
+// ---- tempo: one clock sends sixteenths to the grains and plays the click, so they line up
+let timer=null,next=0,stepN=0,beats=[];
+function tick(){
+ if(!E)return;const now=E.ac.currentTime,t=[];if(next<now-.2)next=now;
+ while(next<now+(document.hidden?1.5:.12)){t.push(next);if(stepN%4==0){beats.push(next);if(click)clickAt(next,stepN%16==0)}next+=15/S.bpm;stepN++}
+ if(t.length)E.grain.port.postMessage({ticks:t});
+}
+function clickAt(t,hi){
+ t=Math.max(t,E.ac.currentTime);const o=E.ac.createOscillator(),g=E.ac.createGain();o.frequency.value=hi?1600:1100;
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.25,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.04);o.connect(g).connect(E.ac.destination);o.start(t);o.stop(t+.05);
+}
+let taps=[];
+function tap(){
+ const t=performance.now();if(taps.length&&t-taps.at(-1)>2000)taps=[];taps=[...taps.slice(-7),t];
+ // the beat moves to where you tapped
+ if(E){next=E.ac.currentTime+15/S.bpm;stepN=stepN%16<4&&taps.length>1?5:1}
+ if(taps.length<2)return say('Keep tapping to set the tempo.');
+ setK('bpm',Math.round(60000*(taps.length-1)/(taps.at(-1)-taps[0])));say('Tempo '+S.bpm+' BPM.');
+}
+
+// ---- recording
+let rec=null;const MAXS=1800;
+async function startRec(){
+ if(rec)return;if(!E&&!await start())return;
+ player.pause();rec={list:[],bytes:0,pend:[],pendB:0,seq:0,sr:E.ac.sampleRate,mode:S.mode,bpm:S.bpm,done:null};
+ rec.wait=new Promise(r=>rec.done=r);await dbDo('parts',s=>s.clear());E.recN.port.postMessage({on:true});say('');show();
+}
+function gotPcm(a){
+ if(!rec)return;rec.bytes+=a.byteLength;rec.pend.push(a);rec.pendB+=a.byteLength;
+ // every few seconds the audio goes to storage, so a crash or a killed tab loses very little
+ if(rec.pendB>rec.sr*6*4)spill();
+ if(rec.bytes/6/rec.sr>=MAXS&&!rec.stopping){stopRec();say('Takes stop at 30 minutes. This one is saved.')}
+}
+function spill(){if(!rec.pend.length)return;const b=new Blob(rec.pend);rec.pend=[];rec.pendB=0;rec.list.push(b);const r=rec,n=r.seq++;b.arrayBuffer().then(x=>{if(rec===r)dbDo('parts',s=>s.put({n,sr:r.sr,mode:r.mode,bpm:r.bpm,x},n))})}
+async function stopRec(){
+ if(!rec)return;const r=rec;if(!r.stopping){r.stopping=true;try{E.recN.port.postMessage({on:false})}catch{}setTimeout(()=>{if(rec===r)finishTake()},1500)}
+ await r.wait;
+}
+function wavBlob(list,bytes,sr){
+ const v=new DataView(new ArrayBuffer(44)),t=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ t(0,'RIFF');v.setUint32(4,36+bytes,true);t(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*6,true);v.setUint16(32,6,true);v.setUint16(34,24,true);t(36,'data');v.setUint32(40,bytes,true);
+ return new Blob([v.buffer,...list],{type:'audio/wav'});
+}
+async function finishTake(){
+ const r=rec;if(!r)return;spill();rec=null;
+ if(r.bytes)await keep(r.list,r.bytes,r);r.done();show();
+}
+async function keep(list,bytes,r,note){
+ const d=new Date(),p=n=>String(n).padStart(2,'0');
+ const t={id:Date.now(),name:(note||MODES.find(m=>m[0]==r.mode)?.[1]||'Take')+' '+r.bpm+'bpm '+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+'.'+p(d.getMinutes())+'.'+p(d.getSeconds()),dur:bytes/6/r.sr,blob:wavBlob(list,bytes,r.sr)};
+ takes.unshift(t);const ok=await dbDo('takes',s=>s.put(t,t.id));if(ok)await dbDo('parts',s=>s.clear());
+ drawTakes();say(ok?'Saved '+t.name+'.':'Recorded, but this browser could not store it. Download it before you close the page.');
+}
+
+// ---- takes, kept in this browser
+let db=null,takes=[];
+const openDB=()=>new Promise((ok,no)=>{const q=indexedDB.open('korn',1);q.onupgradeneeded=()=>{q.result.createObjectStore('takes');q.result.createObjectStore('parts')};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const dbDo=(store,fn)=>new Promise(ok=>{if(!db)return ok(false);try{const x=db.transaction(store,'readwrite');fn(x.objectStore(store));x.oncomplete=()=>ok(true);x.onerror=x.onabort=()=>ok(false)}catch{ok(false)}});
+const dbAll=store=>new Promise((ok,no)=>{const q=db.transaction(store).objectStore(store).getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const player=new Audio();let playing=null,playUrl='';
+const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const fileOf=t=>new File([t.blob],(t.name.trim().replace(/[\\/:*?"<>|]+/g,'-')||'take')+'.wav',{type:'audio/wav'});
+player.onended=player.onpause=()=>{playing=null;drawPlay()};
+player.ontimeupdate=()=>{const p=document.querySelector('.take[data-id="'+playing+'"] progress');if(p)p.value=player.currentTime};
+function drawPlay(){document.querySelectorAll('.take').forEach(d=>{const on=d.dataset.id==playing;d.querySelector('.pl').textContent=on?'Stop':'Play';if(!on)d.querySelector('progress').value=0})}
+function drawTakes(){
+ const box=$('takes');box.replaceChildren();
+ if(!takes.length){const p=document.createElement('p');p.className='note';p.textContent='Nothing recorded yet. Takes are 24-bit stereo WAV files, stored in this browser until you delete them.';box.append(p);return}
+ for(const t of takes){
+  const d=document.createElement('div'),n=document.createElement('input'),i=document.createElement('p'),g=document.createElement('progress'),r=document.createElement('div');
+  d.className='take';d.dataset.id=t.id;n.type='text';n.value=t.name;n.maxLength=80;n.setAttribute('aria-label','Take name');n.onchange=()=>{t.name=n.value.trim()||'Take';n.value=t.name;dbDo('takes',s=>s.put(t,t.id))};
+  i.className='note';i.textContent=mmss(t.dur)+' · '+(t.blob.size/1048576).toFixed(1)+' MB';g.max=t.dur;g.value=0;r.className='row';
+  const b=(x,fn,c)=>{const e=document.createElement('button');e.textContent=x;if(c)e.className=c;e.onclick=fn;r.append(e)};
+  b('Play',()=>{if(playing==t.id)return player.pause();if(rec)return say('Stop recording first.');player.pause();if(playUrl)URL.revokeObjectURL(playUrl);playUrl=URL.createObjectURL(t.blob);player.src=playUrl;player.play().then(()=>{playing=t.id;drawPlay()}).catch(()=>say('That take could not be played here. Download it instead.'))},'pl');
+  b('Download',()=>{const a=document.createElement('a'),f=fileOf(t);a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say('Downloading '+f.name+'.')});
+  let can=false;try{can=!!navigator.canShare?.({files:[new File([''],'a.wav',{type:'audio/wav'})]})}catch{}
+  if(can)b('Share',()=>navigator.share({files:[fileOf(t)],title:t.name}).catch(()=>{}));
+  b('Delete',()=>{if(playing==t.id)player.pause();const at=takes.indexOf(t);takes.splice(at,1);dbDo('takes',s=>s.delete(t.id));drawTakes();say('Deleted '+t.name+'.','Undo',()=>{takes.splice(at,0,t);dbDo('takes',s=>s.put(t,t.id));drawTakes()})});
+  d.append(n,i,g,r);box.append(d);
+ }
+ drawPlay();
+}
+
+// ---- the picture: 8 seconds of input, one column per 25 ms; it stops moving on Hold, like the grain memory does
+const COLS=320,hist=new Float32Array(COLS+2),wave=new Float32Array(2048);let histT=0,lastFrame=0,mIn=0,mOut=0;
+const peak=a=>{a.getFloatTimeDomainData(wave);let m=0;for(const v of wave){const x=v<0?-v:v;if(x>m)m=x}return m};
+function meter(id,p,lim){const db=20*Math.log10(Math.max(p,1e-5)),el=$(id);el.querySelector('b').style.transform='scaleX('+Math.max(0,Math.min(1,(db+60)/60))+')';el.classList.toggle('hot',p>=lim);el.querySelector('em').textContent=p>=lim?'Loud':db>-60?Math.round(db):''}
+function paint(){
+ const c=$('view'),r=Math.min(2,devicePixelRatio||1),W=c.clientWidth,H=c.clientHeight;if(!W)return;if(c.width!=Math.round(W*r)||c.height!=Math.round(H*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}
+ const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.fillStyle='#14171b';g.fillRect(0,0,W,H);
+ const reach=Math.max(3,secsOf(S.time)/8*W),n=Math.floor(histT/.025),bw=W/COLS;
+ g.fillStyle='rgba(79,214,194,.16)';g.fillRect(W-reach,0,reach,H);
+ for(let k=0;k<COLS;k++){const i=n-k;if(i<0)break;const x=W-(k+1)*bw,h=Math.max(1,Math.min(1,Math.sqrt(hist[i%COLS]))*(H-12));g.fillStyle=k*bw<reach?(hold?'#ffcf33':'#4fd6c2'):'#59636f';g.fillRect(x,(H-h)/2,Math.max(1,bw-.4),h)}
+ g.fillStyle='#4fd6c2';g.fillRect(W-reach,0,2,H);
+ g.font='13px "Chakra Petch",system-ui';g.fillStyle='#a3adb8';g.textBaseline='top';g.fillText(!E?'Input is off':hold?'Held':'Last 8 s',8,7);
+}
+function frame(ts){
+ if(!E){mIn=mOut=0;meter('mi',0,1);meter('mo',0,1);$('click').classList.remove('beat');paint();return}
+ const dt=lastFrame?Math.min(.25,(ts-lastFrame)/1000):0;lastFrame=ts;const p=peak(E.inA),q=peak(E.outA);mIn=Math.max(p,mIn*Math.pow(.03,dt));mOut=Math.max(q,mOut*Math.pow(.03,dt));
+ if(!hold){const a=Math.floor(histT/.025);histT+=dt;const b=Math.floor(histT/.025);for(let i=Math.max(a+1,b-COLS+1);i<=b;i++)hist[i%COLS]=0;for(let i=Math.max(a+(b>a?1:0),b-COLS+1);i<=b;i++)hist[i%COLS]=Math.max(hist[i%COLS],p)}
+ meter('mi',mIn,.99);meter('mo',mOut,.85);
+ const now=E.ac.currentTime;while(beats.length&&beats[0]<now-.09)beats.shift();$('click').classList.toggle('beat',beats.length>0&&beats[0]<=now);
+ if(rec)$('clock').textContent=mmss(rec.bytes/6/rec.sr);
+ paint();requestAnimationFrame(frame);
+}
+
+// ---- controls
+const knobs={};
+for(const [box,k,name,lo,hi,txt] of KN){
+ const d=document.createElement('div'),dial=document.createElement('div'),o=document.createElement('output');d.className='kn';dial.className='dial';dial.id='d_'+k;dial.tabIndex=0;
+ for(const [a,v] of [['role','slider'],['aria-label',name],['aria-valuemin',lo],['aria-valuemax',hi]])dial.setAttribute(a,v);
+ d.append(name,dial,o);$(box).append(d);
+ knobs[k]={lo,hi,draw(){const t=txt?txt(S[k]):String(S[k]);dial.style.setProperty('--a',(S[k]-lo)/(hi-lo)*270+'deg');dial.setAttribute('aria-valuenow',S[k]);dial.setAttribute('aria-valuetext',t);o.textContent=t}};
+ let from=null,last=0;
+ dial.onpointerdown=e=>{from={x:e.clientX,y:e.clientY,v:S[k],t:e.timeStamp,moved:false};dial.setPointerCapture(e.pointerId)};
+ dial.onpointermove=e=>{if(!from)return;const m=e.clientX-from.x+from.y-e.clientY;if(!from.moved&&Math.hypot(e.clientX-from.x,e.clientY-from.y)<4)return;from.moved=true;setK(k,Math.round(from.v+m/160*(hi-lo)))};
+ dial.onpointerup=e=>{const f=from;from=null;if(!f||f.moved||e.timeStamp-f.t>300){last=0;return}if(last&&e.timeStamp-last<400){last=0;setK(k,DEF[k]);say(name+' reset.')}else last=e.timeStamp};
+ dial.onpointercancel=dial.onlostpointercapture=()=>{from=null};
+ dial.onkeydown=e=>{const s={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10}[e.key];if(s){e.preventDefault();setK(k,S[k]+s)}};
+}
+function setK(k,v){const n=knobs[k];S[k]=Math.min(n.hi,Math.max(n.lo,v));n.draw();apply();save();if(!E)paint()}
+for(const [k,n] of MODES){const b=document.createElement('button');b.textContent=n;b.dataset.m=k;b.onclick=()=>{S.mode=k;save();show()};$('modes').append(b)}
+function show(){
+ const press=(id,v)=>$(id).setAttribute('aria-pressed',!!v);
+ $('power').textContent=E?'Stop input':'Start input';press('power',E);press('hold',hold);press('rec',rec);$('rec').setAttribute('aria-label',rec?'Stop recording':'Record');if(!rec)$('clock').textContent='Record';
+ press('click',click);press('mon',mon);$('mon').textContent='Monitor: '+(mon?'on':'off');
+ for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m==S.mode);$('info').textContent=MODES.find(m=>m[0]==S.mode)[2];
+ $('chan').value=S.chan;$('lat').value=S.lat;for(const id of ['dev','lat'])$(id).disabled=!!rec;
+ for(const k in knobs)knobs[k].draw();apply();if(!E)requestAnimationFrame(frame);
+}
+$('power').onclick=()=>{if(E)shutdown();else{say('Allow the microphone if your browser asks.');start()}};
+$('rec').onclick=()=>rec?stopRec():startRec();
+$('hold').onclick=()=>{if(!E)return say('Start the input first. Hold freezes what it has heard.');hold=!hold;show()};
+$('mon').onclick=()=>{mon=!mon;show();if(!E)say('Monitor is set. Tap Start input to hear it.')};
+$('click').onclick=()=>{click=!click;show();if(click&&!E)say('The click plays while the input is on.')};
+$('tap').onpointerdown=tap;$('tap').onclick=e=>{if(!e.detail)tap()};
+$('bm').onclick=()=>setK('bpm',S.bpm-1);$('bp').onclick=()=>setK('bpm',S.bpm+1);
+$('dev').onchange=e=>{S.dev=e.target.value;save();restart()};$('lat').onchange=e=>{S.lat=+e.target.value;save();restart()};
+$('chan').onchange=e=>{S.chan=e.target.value;save();if(E)route()};
+$('helpb').onclick=()=>{const h=$('help').hidden;$('help').hidden=!h;$('helpb').setAttribute('aria-pressed',h)};
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||/^(INPUT|SELECT)$/.test(e.target.tagName))return;
+ const id={Space:'rec',KeyH:'hold',KeyC:'click',KeyM:'mon',KeyT:'tap'}[e.code];if(!id)return;e.preventDefault();id=='tap'?tap():$(id).click();
+});
+addEventListener('keyup',e=>{if(e.code=='Space'&&!/^(INPUT|SELECT)$/.test(e.target.tagName))e.preventDefault()});
+addEventListener('resize',()=>{if(!E)paint()});
+addEventListener('beforeunload',e=>{if(rec)e.preventDefault()});
+show();drawTakes();
+(async()=>{
+ try{db=await openDB();takes=(await dbAll('takes')).sort((a,b)=>b.id-a.id);drawTakes();
+  // audio left over from a recording that never got to finish
+  const p=(await dbAll('parts')).sort((a,b)=>a.n-b.n);if(p.length&&!rec){const l=p.map(x=>x.x);await keep(l,l.reduce((n,x)=>n+x.byteLength,0),p[0],'Recovered')}
+ }catch{say('This browser is not storing data here, so download takes before you close the page.')}
+})();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
